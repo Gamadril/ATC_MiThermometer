@@ -3833,6 +3833,15 @@ GPIO_PD7 - LED to +Vbat
 #endif
 #endif
 
+#ifndef USE_GAS_METER
+#define USE_GAS_METER		0 // = 1 reed switch counter drives a gas meter reading (BTHome gas, cmd 0x40)
+#endif
+#if USE_GAS_METER // only BTHome carries the gas reading; dropping the others frees retention RAM
+#define USE_ATC_BEACON		0
+#define USE_CUSTOM_BEACON	0
+#define USE_MIHOME_BEACON	0
+#endif
+
 #ifndef USE_ATC_BEACON
 #define USE_ATC_BEACON		1
 #endif
@@ -3849,6 +3858,9 @@ GPIO_PD7 - LED to +Vbat
 #define USE_BTHOME_BEACON	1 // = 1 BTHome v2 https://bthome.io/
 #elif (USE_CUSTOM_BEACON || USE_MIHOME_BEACON || USE_ATC_BEACON) && defined(GPIO_RDS2)
 #warning "Cusrom or ATC or MiHome beacon not support RDS2!"
+#endif
+#if USE_GAS_METER && !((DEV_SERVICES & SERVICE_RDS) && USE_BTHOME_BEACON)
+#error "USE_GAS_METER requires SERVICE_RDS and USE_BTHOME_BEACON"
 #endif
 
 #ifndef USE_SENSOR_CHT8305

@@ -33,6 +33,10 @@ extern u8 app_adv_set_param[];
 #endif
 
 RAM	rds_count_t rds;		// Reed switch pulse counter
+#if USE_GAS_METER
+#include "flash_eep.h"
+RAM gas_meter_t gas;
+#endif
 
 _attribute_ram_code_
 void rds_input_off(void) {
@@ -83,6 +87,13 @@ void rds_init(void) {
 #if USE_WK_RDS_COUNTER32 // save 32 bits?
 	if ((flash_read_cfg(&rds.count_short[1], EEP_ID_RPC, sizeof(rds.count_short[1])) != sizeof(rds.count_short[1])) {
 		rds.count = 0;
+	}
+#endif
+#if USE_GAS_METER
+	if (flash_read_cfg(&gas, EEP_ID_RPC, sizeof(gas)) != sizeof(gas)
+		|| gas.litres_per_pulse == 0) {
+		gas.litres = 0;
+		gas.litres_per_pulse = GAS_LITRES_PER_PULSE_DEF;
 	}
 #endif
 	rds.report_tick = wrk.utc_time_sec;
@@ -267,6 +278,11 @@ void rds_task(void) {
 				}
 #endif
 				if (trg.rds.type1 == RDS_COUNTER) { // counter mode
+#if USE_GAS_METER
+					// ponytail: flash write per pulse (~10 bytes in 16 KiB EEP log), fine for household flow
+					gas.litres += gas.litres_per_pulse;
+					flash_write_cfg(&gas, EEP_ID_RPC, sizeof(gas));
+#endif
 					if ((rds.count1 & 0xffff) == 0) { // report 'overflow 16 bit count'
 						rds.event = trg.rds.type1;
 					}

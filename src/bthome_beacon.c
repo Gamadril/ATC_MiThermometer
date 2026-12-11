@@ -138,6 +138,10 @@ static u32 set_bthome_data2(padv_bthome_data2_t p) {
 		p->o2_id = BtHomeID_opened; //0x11
 		p->opened2 = trg.flg.rds2_input;
 #endif
+#if USE_GAS_METER
+		p->g_id = BtHomeID_gas32;
+		p->gas_litres = gas.litres;
+#endif
 #endif
 #if USE_SENSOR_ENS160
 		p->u_vld = BtHomeID_heat;
@@ -275,6 +279,10 @@ void bthome_event_beacon(u8 n) {
 #endif
 	p->data.c_id = BtHomeID_count32;
 	p->data.counter = rds.count1;
+#if USE_GAS_METER
+	p->data.g_id = BtHomeID_gas32;
+	p->data.gas_litres = gas.litres;
+#endif
 
 	adv_buf.data_size = sizeof(adv_bthome_ns_ev1_t);
 }
@@ -292,6 +300,10 @@ void bthome_encrypt_event_beacon(u8 n) {
 #endif
 	p->c_id = BtHomeID_count32;
 	p->counter = rds.count1;
+#if USE_GAS_METER
+	p->g_id = BtHomeID_gas32;
+	p->gas_litres = gas.litres;
+#endif
 	bthome_encrypt(buf, sizeof(adv_bthome_event1_t));
 }
 #endif //(DEV_SERVICES & SERVICE_BINDKEY)

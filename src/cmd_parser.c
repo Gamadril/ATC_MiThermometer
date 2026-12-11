@@ -401,6 +401,25 @@ void cmd_parser(void * p) {
 			ev_adv_timeout(0, 0, 0);
 			flash_write_cfg(&cfg, EEP_ID_CFG, sizeof(cfg));
 			ble_send_cfg();
+#if USE_GAS_METER
+		} else if (cmd == CMD_ID_RDS) { // Get/Set gas meter: u32 litres [, u16 litres_per_pulse]
+			if (len) {
+				gas_meter_t g = gas;
+				if (len > sizeof(g)) len = sizeof(g);
+				memcpy(&g, &req->dat[1], len);
+				if (len < sizeof(g.litres) || g.litres_per_pulse == 0) {
+					send_buf[1] = 0xfe; // bad parameter
+					olen = 2;
+				} else {
+					gas = g;
+					flash_write_cfg(&gas, EEP_ID_RPC, sizeof(gas));
+				}
+			}
+			if (!olen) {
+				memcpy(&send_buf[1], &gas, sizeof(gas));
+				olen = sizeof(gas) + 1;
+			}
+#endif
 #if (DEV_SERVICES & SERVICE_TH_TRG) || (DEV_SERVICES & SERVICE_RDS)
 		} else if (cmd == CMD_ID_TRG) { // Get/set trg data
 			if (len) {

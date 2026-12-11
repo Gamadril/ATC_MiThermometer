@@ -242,6 +242,10 @@ typedef struct __attribute__((packed)) _adv_bthome_data2_t {
 	u8	o2_id;	// = BtHomeID_opened
 	u8	opened2;
 #endif
+#if USE_GAS_METER
+	u8	g_id;	// = BtHomeID_gas32 0x4c
+	u32	gas_litres; // x 0.001 m3
+#endif
 #endif
 #if USE_SENSOR_ENS160
 	u8 u_vld;	// BtHomeID_heat 0x1d
@@ -271,6 +275,10 @@ typedef struct __attribute__((packed)) _adv_bthome_event1_t {
 #endif
 	u8	c_id;	// = BtHomeID_count32
 	u32	counter;
+#if USE_GAS_METER
+	u8	g_id;	// = BtHomeID_gas32
+	u32	gas_litres; // x 0.001 m3
+#endif
 } adv_bthome_event1_t, * padv_bthome_event1_t; // max 15 bytes!
 
 

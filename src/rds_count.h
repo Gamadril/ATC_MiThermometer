@@ -49,6 +49,15 @@ typedef struct _rds_count_t {
 } rds_count_t;
 extern rds_count_t rds;		// Reed switch pulse counter
 
+#if USE_GAS_METER
+#define GAS_LITRES_PER_PULSE_DEF	10 // one turn of the 0.01 m3 digit wheel
+typedef struct __attribute__((packed)) _gas_meter_t {
+	u32 litres;				// meter reading in 0.001 m3 (BTHome gas32 unit)
+	u16 litres_per_pulse;	// added per counted pulse
+} gas_meter_t;
+extern gas_meter_t gas;
+#endif
+
 #ifdef GPIO_RDS1
 static inline u8 get_rds1_input(void) {
 	u8 r = BM_IS_SET(reg_gpio_in(GPIO_RDS1), GPIO_RDS1 & 0xff)? 1 : 0;
