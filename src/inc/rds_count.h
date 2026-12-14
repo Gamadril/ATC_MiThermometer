@@ -55,6 +55,7 @@ extern rds_count_t rds;		// Reed switch pulse counter
 
 #if USE_GAS_METER
 #define GAS_LITRES_PER_PULSE_DEF	10 // one turn of the 0.01 m3 digit wheel
+#define GAS_LITRES_KEEP		0xFFFFFFFF // cmd 0x40: keep the current reading
 #ifndef GAS_DEBOUNCE_MS
 #define GAS_DEBOUNCE_MS		100 // ignore reed edges closer than this; a 0.01 m3 turn takes >= 6 s at G4 max flow
 #endif

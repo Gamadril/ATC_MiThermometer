@@ -16,12 +16,17 @@ from ble_ota import CFG_CHAR, write
 
 CMD_GAS = 0x40
 GAS_FMT = "<IH"  # litres (0.001 m3), litres per pulse
+LITRES_KEEP = 0xFFFFFFFF  # firmware keeps the current reading
 
 
-def encode(litres, step):
-    if not 0 <= litres <= 0xFFFFFFFF or not 1 <= step <= 0xFFFF:
-        raise ValueError("reading must be 0..4294967.295 m3, step 1..65535 litres")
-    return bytes([CMD_GAS]) + struct.pack(GAS_FMT, litres, step)
+def encode(litres=None, step=None):
+    """None keeps the device's value; nothing is read first, so no pulse is overwritten."""
+    if litres is not None and not 0 <= litres < LITRES_KEEP:
+        raise ValueError("reading must be 0..4294967.294 m3")
+    if step is not None and not 1 <= step <= 0xFFFF:
+        raise ValueError("step must be 1..65535 litres")
+    out = bytes([CMD_GAS]) + struct.pack("<I", LITRES_KEEP if litres is None else litres)
+    return out if step is None else out + struct.pack("<H", step)
 
 
 def decode(r):
@@ -45,6 +50,8 @@ async def run(mac, reading, step):
         async def ask(data):
             for _ in range(3):  # macOS drops a write sent right after connecting: wait, retry
                 await asyncio.sleep(1)
+                while not replies.empty():  # drop late replies to an earlier write
+                    replies.get_nowait()
                 await write(c, CFG_CHAR, data)
                 try:
                     return decode(await asyncio.wait_for(replies.get(), 3))
@@ -52,9 +59,10 @@ async def run(mac, reading, step):
                     continue
             raise TimeoutError("no reply")
 
-        litres, cur_step = await ask(bytes([CMD_GAS]))
-        if reading is not None or step is not None:
-            litres, cur_step = await ask(encode(litres if reading is None else reading, cur_step if step is None else step))
+        if reading is None and step is None:
+            litres, cur_step = await ask(bytes([CMD_GAS]))
+        else:
+            litres, cur_step = await ask(encode(reading, step))
         print(f"  reading {litres / 1000:.3f} m3, {cur_step} litres per pulse")
 
 
@@ -67,7 +75,7 @@ def main():
     reading = None if a.set is None else round(a.set * 1000)
     try:
         if reading is not None or a.step is not None:
-            encode(0 if reading is None else reading, 1 if a.step is None else a.step)  # validate before connecting
+            encode(reading, a.step)  # validate before connecting
         asyncio.run(run(a.mac, reading, a.step))
     except Exception as e:
         sys.exit(f"{a.mac}: {e.__class__.__name__}: {e}")
@@ -75,6 +83,8 @@ def main():
 
 def selftest():
     assert encode(1234567, 10) == bytes.fromhex("40 87d61200 0a00")
+    assert encode(1234567) == bytes.fromhex("40 87d61200")
+    assert encode(step=1) == bytes.fromhex("40 ffffffff 0100")
     assert decode(bytes.fromhex("40 87d61200 0a00")) == (1234567, 10)
     for bad, msg in ((b"\x40\xfe", "rejected"), (b"\x40\xff", "USE_GAS_METER"), (b"\x40\xfd", "flash write")):
         try:
@@ -82,7 +92,7 @@ def selftest():
             assert False
         except RuntimeError as e:
             assert msg in str(e)
-    for args in ((-1, 10), (0, 0), (2**32, 10)):
+    for args in ((-1, 10), (0, 0), (LITRES_KEEP, 10)):
         try:
             encode(*args)
             assert False

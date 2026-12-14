@@ -66,5 +66,6 @@ Uses the config characteristic `0x1F1F` in service `0x1F10`, like the upstream c
 | ------- | ------- |
 | `40` | read |
 | `40 <u32 litres> [<u16 litres per pulse>]` | set; values little-endian, litres = 0.001 m³ |
+| `40 ffffffff <u16 litres per pulse>` | set only the step, keep the reading |
 
 The reply is `40 <u32 litres> <u16 litres per pulse>`. A wrong length or a step of 0 is rejected with `40 fe`; a failed flash write answers `40 fd` and keeps the old values. Edges closer than 100 ms are ignored as contact bounce (`GAS_DEBOUNCE_MS`). Firmware built without the flag answers `40 ff`.

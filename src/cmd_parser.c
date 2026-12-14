@@ -410,6 +410,8 @@ void cmd_parser(void * p) {
 					olen = 2;
 				} else {
 					memcpy(&gas, &req->dat[1], len);
+					if (gas.litres == GAS_LITRES_KEEP) // step-only update, no pulse lost to a read-modify-write
+						gas.litres = old.litres;
 					if (gas.litres_per_pulse == 0) {
 						gas = old;
 						send_buf[1] = 0xfe; // bad parameter
