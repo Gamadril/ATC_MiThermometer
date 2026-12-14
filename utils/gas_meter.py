@@ -28,7 +28,8 @@ def decode(r):
     if len(r) < 2 or r[0] != CMD_GAS:
         raise RuntimeError(f"unexpected reply {r.hex()}")
     if len(r) == 2:
-        raise RuntimeError("firmware rejected the value" if r[1] == 0xFE else "firmware built without USE_GAS_METER")
+        errors = {0xFE: "firmware rejected the value", 0xFD: "flash write failed, value not changed"}
+        raise RuntimeError(errors.get(r[1], "firmware built without USE_GAS_METER"))
     return struct.unpack_from(GAS_FMT, r, 1)
 
 
@@ -75,7 +76,7 @@ def main():
 def selftest():
     assert encode(1234567, 10) == bytes.fromhex("40 87d61200 0a00")
     assert decode(bytes.fromhex("40 87d61200 0a00")) == (1234567, 10)
-    for bad, msg in ((b"\x40\xfe", "rejected"), (b"\x40\xff", "USE_GAS_METER")):
+    for bad, msg in ((b"\x40\xfe", "rejected"), (b"\x40\xff", "USE_GAS_METER"), (b"\x40\xfd", "flash write")):
         try:
             decode(bad)
             assert False

@@ -228,7 +228,22 @@ void rds_task(void) {
 	}
 	if(trg.rds.type1 != RDS_NONE) { // rds: switch or counter
 #endif // GPIO_RDS2
-		if (get_rds1_input()) { // key on
+		u8 rds1_in = get_rds1_input();
+#if USE_GAS_METER
+		// a slow magnet makes the reed chatter: drop edges that follow an accepted one too closely
+		if (rds1_in != trg.flg.rds1_input) {
+			u32 now = clock_time();
+			// utc check: the 16 MHz tick wraps every ~268 s
+			if (wrk.utc_time_sec - rds.edge_sec <= 1
+				&& now - rds.edge_tick < GAS_DEBOUNCE_MS * CLOCK_16M_SYS_TIMER_CLK_1MS)
+				rds1_in = trg.flg.rds1_input;
+			else {
+				rds.edge_tick = now;
+				rds.edge_sec = wrk.utc_time_sec;
+			}
+		}
+#endif
+		if (rds1_in) { // key on
 			if (!trg.flg.rds1_input) {
 				// RDS1 on event, keypress event
 				trg.flg.rds1_input = 1;
@@ -281,6 +296,7 @@ void rds_task(void) {
 #if USE_GAS_METER
 					// ponytail: flash write per pulse (~10 bytes in 16 KiB EEP log), fine for household flow
 					gas.litres += gas.litres_per_pulse;
+					// a failed write is retried with the full value on the next pulse
 					flash_write_cfg(&gas, EEP_ID_RPC, sizeof(gas));
 #endif
 					if ((rds.count1 & 0xffff) == 0) { // report 'overflow 16 bit count'

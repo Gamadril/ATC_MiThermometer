@@ -404,15 +404,21 @@ void cmd_parser(void * p) {
 #if USE_GAS_METER
 		} else if (cmd == CMD_ID_RDS) { // Get/Set gas meter: u32 litres [, u16 litres_per_pulse]
 			if (len) {
-				gas_meter_t g = gas;
-				if (len > sizeof(g)) len = sizeof(g);
-				memcpy(&g, &req->dat[1], len);
-				if (len < sizeof(g.litres) || g.litres_per_pulse == 0) {
-					send_buf[1] = 0xfe; // bad parameter
+				gas_meter_t old = gas;
+				if (len != sizeof(gas.litres) && len != sizeof(gas)) {
+					send_buf[1] = 0xfe; // bad length
 					olen = 2;
 				} else {
-					gas = g;
-					flash_write_cfg(&gas, EEP_ID_RPC, sizeof(gas));
+					memcpy(&gas, &req->dat[1], len);
+					if (gas.litres_per_pulse == 0) {
+						gas = old;
+						send_buf[1] = 0xfe; // bad parameter
+						olen = 2;
+					} else if (flash_write_cfg(&gas, EEP_ID_RPC, sizeof(gas)) != sizeof(gas)) {
+						gas = old; // keep RAM equal to what survives a reboot
+						send_buf[1] = 0xfd; // flash write failed
+						olen = 2;
+					}
 				}
 			}
 			if (!olen) {

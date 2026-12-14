@@ -46,11 +46,18 @@ typedef struct _rds_count_t {
 #endif
 */
 	u8 event;  // Reed Switch event
+#if USE_GAS_METER
+	u32 edge_tick; // clock_time() of the last accepted rds1 edge (debounce)
+	u32 edge_sec;  // wrk.utc_time_sec of the same edge
+#endif
 } rds_count_t;
 extern rds_count_t rds;		// Reed switch pulse counter
 
 #if USE_GAS_METER
 #define GAS_LITRES_PER_PULSE_DEF	10 // one turn of the 0.01 m3 digit wheel
+#ifndef GAS_DEBOUNCE_MS
+#define GAS_DEBOUNCE_MS		100 // ignore reed edges closer than this; a 0.01 m3 turn takes >= 6 s at G4 max flow
+#endif
 typedef struct __attribute__((packed)) _gas_meter_t {
 	u32 litres;				// meter reading in 0.001 m3 (BTHome gas32 unit)
 	u16 litres_per_pulse;	// added per counted pulse

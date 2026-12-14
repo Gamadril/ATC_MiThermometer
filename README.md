@@ -54,6 +54,8 @@ A device on the original Xiaomi firmware needs the first flash described upstrea
    * Without options the tool prints the stored values.
 3. In Home Assistant the BTHome integration picks up the new `gas` entity automatically.
 
+Below about 2 V the firmware stops working to protect the flash, so gas used while the battery is that low is not counted. Replace the battery in time.
+
 Compare the reading with the meter now and then. If it drifts, check the switch position, then set the reading again.
 
 ## Command 0x40
@@ -65,4 +67,4 @@ Uses the config characteristic `0x1F1F` in service `0x1F10`, like the upstream c
 | `40` | read |
 | `40 <u32 litres> [<u16 litres per pulse>]` | set; values little-endian, litres = 0.001 m³ |
 
-The reply is `40 <u32 litres> <u16 litres per pulse>`. A step of 0 is rejected with `40 fe`. Firmware built without the flag answers `40 ff`.
+The reply is `40 <u32 litres> <u16 litres per pulse>`. A wrong length or a step of 0 is rejected with `40 fe`; a failed flash write answers `40 fd` and keeps the old values. Edges closer than 100 ms are ignored as contact bounce (`GAS_DEBOUNCE_MS`). Firmware built without the flag answers `40 ff`.
